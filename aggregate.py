@@ -29,7 +29,7 @@ revenue_thousands = FuncFormatter(lambda value, _: f"${value / 1_000:,.0f}k")
 
 
 # Q1. Which region brought in the most revenue?
-# Rows with no recorded region are excluded from the regional comparisons.
+# Orders without a region are left out of the region totals.
 regional_revenue = (
     df.groupby("region")["revenue"].sum().reset_index()
     .sort_values("revenue", ascending=False)
@@ -55,7 +55,7 @@ print(f"{top_region['region']} led with ${top_region['revenue']:,.2f} in revenue
 
 
 # Q2. Which month had the highest revenue from dated orders?
-# The 12-month average uses dated orders only, since undated rows have no month.
+# Orders without a date are left out of the monthly totals.
 df["month"] = df["order_date"].dt.month
 months = range(1, 13)
 monthly_revenue = df.groupby("month")["revenue"].sum().reindex(months, fill_value=0)
@@ -87,7 +87,7 @@ median_order = order_revenue.median()
 mean_order = order_revenue.mean()
 
 fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
-# Seaborn's histplot lets me choose a fill, outline, and transparency in one call.
+# Exercise 5: Seaborn adds a Count label by default. Matplotlib's hist leaves it blank.
 sns.histplot(order_revenue, bins=20, color=blue, edgecolor="white", alpha=0.8, ax=ax)
 ax.axvline(median_order, color="#152B44", label=f"Median ${median_order:,.2f}", linewidth=2)
 ax.axvline(mean_order, color="#AD4C19", label=f"Mean ${mean_order:,.2f}", linestyle="--", linewidth=2)
@@ -100,13 +100,12 @@ plt.close(fig)
 
 print(f"Median order size: ${median_order:,.2f}")
 print(f"Mean order size: ${mean_order:,.2f}")
-# The distribution is right-skewed, so the median better represents a typical
-# order because a small number of high-value orders pull the mean upward.
+# The distribution is right-skewed, so I'd use the median for a typical order
+# because a few big orders pull up the mean.
 
 
-# Q4. Which categories have the highest typical order value for an upsell campaign?
-# A sorted horizontal bar chart makes category medians easy to rank and leaves
-# room for long labels, including Office Supplies.
+# Q4. Which product category has the highest typical order value?
+# I used horizontal bars so the category names fit and the values are easy to compare.
 category_medians = df.groupby("product_category")["revenue"].median().sort_values()
 top_category = category_medians.idxmax()
 
@@ -128,8 +127,7 @@ ax.yaxis.grid(False)
 fig.savefig(CHARTS_DIR / "q4_custom.png", dpi=160)
 plt.close(fig)
 
-# Electronics has the highest median at $610.99, making it a starting point
-# for testing add-on offers aimed at higher-value purchases.
+# Electronics had the highest median at $610.99, so it's a good place to test add-on offers.
 
 
 # Exercise 6. How do regional order volume and average order value compare?
@@ -147,10 +145,9 @@ print(region_summary.round(2).to_string())
 
 
 # Self-assessment
-# 1. Q1 and Q4 put dollar labels on the bars so the leaders stand out right away.
-#    Q2 marks the peak and shows the average for comparison. Q3 takes longer
-#    because the mean and median are close together on the full dollar scale.
-#    A zoomed inset could make that gap easier to see while keeping the long tail visible.
+# 1. The dollar labels make the leaders easy to spot in Q1 and Q4. In Q2, the
+#    December point stands out. In Q3, the mean and median lines are close
+#    together, so I'd make the title say that most orders are on the low end.
 #
 # 2. Q1: South brought in $605,454.95, 28.6% above the $470,758.98 average
 #    across the four named regions.
@@ -159,7 +156,6 @@ print(region_summary.round(2).to_string())
 #    Q3: The mean order was $409.32, 182.3% above the $144.99 median,
 #    because a relatively small number of large orders lifted the average.
 #
-# 3. The trickiest part was deciding what to do with orders missing a date
-#    or region. I kept them in the order-size analysis and left them out of
-#    comparisons that needed the missing field. I'll apply that same approach
-#    in the capstone and state which orders each comparison covers.
+# 3. The hardest part was deciding what to do with missing dates and regions.
+#    For the capstone, I'd check those columns first and explain which rows I
+#    left out of each chart.
